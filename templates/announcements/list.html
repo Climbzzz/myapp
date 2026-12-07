@@ -3,6 +3,33 @@
 {% block content %}
 <h2>Announcements</h2>
 <p><a href="{% url 'announcement-create' %}">Create announcement</a></p>
+
+<form method="get">
+  <label for="search">Search announcements</label>
+  <input id="search" name="q" value="{{ current_search }}">
+
+  <label for="category">Category</label>
+  <select id="category" name="category">
+    <option value="">All categories</option>
+    {% for category in categories %}
+      <option value="{{ category.pk }}"
+        {% if current_category == category.pk|stringformat:"s" %}selected{% endif %}>
+        {{ category.name }}
+      </option>
+    {% endfor %}
+  </select>
+  <button type="submit">Apply filters</button>
+</form>
+
+<h3>Category counts</h3>
+<ul>
+  {% for category in category_counts %}
+    <li>{{ category.name }}: {{ category.announcement_count }}</li>
+  {% empty %}
+    <li>No categories.</li>
+  {% endfor %}
+</ul>
+
 {% for announcement in announcements %}
   <article>
     <h3><a href="{% url 'announcement-detail' announcement.pk %}">{{ announcement.title }}</a></h3>
@@ -14,4 +41,16 @@
 {% empty %}
   <p>No announcements yet.</p>
 {% endfor %}
+
+{% if is_paginated %}
+<nav aria-label="Announcement pages">
+  {% if page_obj.has_previous %}
+    <a href="?q={{ current_search|urlencode }}&amp;category={{ current_category|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
+  {% endif %}
+  <span>Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+    <a href="?q={{ current_search|urlencode }}&amp;category={{ current_category|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>
+  {% endif %}
+</nav>
+{% endif %}
 {% endblock %}

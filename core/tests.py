@@ -1,6 +1,12 @@
 # Create your tests here.
 from django.test import TestCase
 from django.urls import reverse
+from django.db import connection
+from django.db.models import Count, Q
+from django.db.models.functions import Length
+from django.core.management import call_command
+from django.test.utils import CaptureQueriesContext
+from io import StringIO
 
 from .models import Announcement, Category
 
@@ -120,3 +126,154 @@ class AnnouncementCrudTests(TestCase):
             reverse("announcement-detail", args=[999999])
         )
         self.assertEqual(response.status_code, 404)
+
+
+class AdvancedQueryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.news = Category.objects.create(name="WS07 News")
+        cls.events = Category.objects.create(name="WS07 Events")
+        cls.support = Category.objects.create(name="WS07 Support")
+
+        Announcement.objects.create(
+            category=cls.news,
+            title="WS07 Campus update",
+            message="A campus services update.",
+        )
+        Announcement.objects.create(
+            category=cls.news,
+            title="WS07 Network notice",
+            message="Scheduled network maintenance.",
+        )
+        Announcement.objects.create(
+            category=cls.events,
+            title="WS07 Workshop registration",
+            message="Registration is now open.",
+        )
+        Announcement.objects.create(
+            category=cls.events,
+            title="WS07 Community event",
+            message="An event for the community.",
+        )
+        Announcement.objects.create(
+            category=cls.support,
+            title="WS07 Password guidance",
+            message="Review account security.",
+        )
+        Announcement.objects.create(
+            category=cls.support,
+            title="WS07 Extra guidance",
+            message="Additional support information.",
+        )
+
+    def test_category_and_case_insensitive_filtering(self):
+        news = Announcement.objects.filter(
+            title__startswith="WS07",
+            category__name="WS07 News",
+        )
+        self.assertEqual(news.count(), 2)
+        self.assertEqual(
+            Announcement.objects.filter(title__icontains="UPDATE").count(),
+            1,
+        )
+
+    def test_compound_q_filter(self):
+        matching = Announcement.objects.filter(
+            title__startswith="WS07",
+        ).filter(
+            Q(category__name="WS07 News")
+            | Q(title__icontains="password")
+        )
+        self.assertEqual(matching.count(), 3)
+
+    def test_grouped_and_single_aggregates(self):
+        summary = dict(
+            Category.objects.filter(name__startswith="WS07")
+            .annotate(total=Count("announcements"))
+            .values_list("name", "total")
+        )
+        self.assertEqual(
+            summary,
+            {
+                "WS07 Events": 2,
+                "WS07 News": 2,
+                "WS07 Support": 2,
+            },
+        )
+        result = Announcement.objects.filter(
+            title__startswith="WS07"
+        ).aggregate(total=Count("id"))
+        self.assertEqual(result, {"total": 6})
+
+    def test_database_field_length_annotation(self):
+        long_titles = (
+            Announcement.objects.filter(title__startswith="WS07")
+            .annotate(title_length=Length("title"))
+            .filter(title_length__gte=20)
+        )
+        self.assertTrue(long_titles.exists())
+
+    def test_select_related_reduces_category_queries(self):
+        base = Announcement.objects.filter(title__startswith="WS07").order_by(
+            "pk"
+        )
+
+        with CaptureQueriesContext(connection) as without_related:
+            rows = list(base)
+            [row.category.name for row in rows]
+
+        with CaptureQueriesContext(connection) as with_related:
+            rows = list(base.select_related("category"))
+            [row.category.name for row in rows]
+
+        self.assertLess(len(with_related), len(without_related))
+
+    def test_list_search(self):
+        response = self.client.get(
+            reverse("announcement-list"),
+            {"q": "update"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "WS07 Campus update")
+        self.assertNotContains(response, "WS07 Network notice")
+
+    def test_category_filter_and_invalid_category(self):
+        response = self.client.get(
+            reverse("announcement-list"),
+            {"category": str(self.news.pk)},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "WS07 Campus update")
+        self.assertNotContains(response, "WS07 Workshop registration")
+
+        response = self.client.get(
+            reverse("announcement-list"),
+            {"category": "abc"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["announcements"]), 0)
+
+    def test_empty_search_and_pagination(self):
+        response = self.client.get(
+            reverse("announcement-list"),
+            {"q": "record that does not exist"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No announcements yet.")
+
+        response = self.client.get(
+            reverse("announcement-list"),
+            {"q": "WS07", "page": 2},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["is_paginated"])
+
+    def test_ws07_seed_command_is_repeatable(self):
+        output = StringIO()
+        call_command("seed_ws07", stdout=output)
+        first_output = output.getvalue()
+        self.assertIn("new announcements", first_output)
+
+        output = StringIO()
+        call_command("seed_ws07", stdout=output)
+        self.assertIn("0 new announcements", output.getvalue())

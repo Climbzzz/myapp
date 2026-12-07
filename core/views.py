@@ -1,4 +1,5 @@
 from django.contrib.messages.views import SuccessMessageMixin
+from django.db.models import Count, Q
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import (
@@ -29,11 +30,40 @@ class AnnouncementListView(ListView):
     model = Announcement
     template_name = "announcements/list.html"
     context_object_name = "announcements"
+    paginate_by = 5
 
     def get_queryset(self):
-        return Announcement.objects.select_related("category").order_by(
-            "-created_at", "-pk"
+        queryset = Announcement.objects.select_related("category")
+        search = self.request.GET.get("q", "").strip()[:100]
+        category_id = self.request.GET.get("category", "").strip()
+
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search) | Q(message__icontains=search)
+            )
+        if category_id.isdecimal():
+            queryset = queryset.filter(category_id=int(category_id))
+        elif category_id:
+            queryset = queryset.none()
+
+        return queryset.order_by("-created_at", "-pk")
+
+    def get_context_data(self, **kwargs):
+        from .models import Category
+
+        context = super().get_context_data(**kwargs)
+        context["categories"] = Category.objects.order_by("name")
+        context["category_counts"] = (
+            Category.objects.annotate(
+                announcement_count=Count("announcements")
+            )
+            .order_by("name")
         )
+        context["current_search"] = self.request.GET.get("q", "").strip()[:100]
+        context["current_category"] = self.request.GET.get(
+            "category", ""
+        ).strip()
+        return context
 
 
 class AnnouncementDetailView(DetailView):

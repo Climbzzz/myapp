@@ -29,3 +29,17 @@ docker compose exec web python manage.py test core
 ```
 
 The test database is isolated from the normal application database.
+
+## Workshop 07 advanced queries
+
+The announcement list supports case-insensitive title/message search,
+category filtering, and pagination. Invalid category values return no
+announcements.
+
+Create the repeatable workshop dataset:
+
+```bash
+docker compose exec web python manage.py seed_ws07
+```
+
+The command is repeatable and reports only newly created announcements.
