@@ -1,5 +1,5 @@
-from django.db.models import ProtectedError
-from django.http import HttpResponse
+from django.contrib.messages.views import SuccessMessageMixin
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -12,9 +12,6 @@ from django.views.generic import (
 from .forms import AnnouncementForm
 from .models import Announcement
 
-
-<<<<<<< HEAD
-=======
 def home(request):
     announcements = Announcement.objects.select_related("category").order_by(
         "-created_at"
@@ -28,22 +25,6 @@ def home(request):
         },
     )
 
-from django.db.models import ProtectedError
-from django.http import HttpResponse
-from django.urls import reverse_lazy
-from django.views.generic import (
-    CreateView,
-    DeleteView,
-    DetailView,
-    ListView,
-    UpdateView,
-)
-
-from .forms import AnnouncementForm
-from .models import Announcement
-
-
->>>>>>> refs/remotes/origin/main
 class AnnouncementListView(ListView):
     model = Announcement
     template_name = "announcements/list.html"
@@ -64,18 +45,20 @@ class AnnouncementDetailView(DetailView):
         return Announcement.objects.select_related("category")
 
 
-class AnnouncementCreateView(CreateView):
+class AnnouncementCreateView(SuccessMessageMixin, CreateView):
     model = Announcement
     form_class = AnnouncementForm
     template_name = "announcements/form.html"
     success_url = reverse_lazy("announcement-list")
+    success_message = "Announcement created successfully."
 
 
-class AnnouncementUpdateView(UpdateView):
+class AnnouncementUpdateView(SuccessMessageMixin, UpdateView):
     model = Announcement
     form_class = AnnouncementForm
     template_name = "announcements/form.html"
     success_url = reverse_lazy("announcement-list")
+    success_message = "Announcement updated successfully."
 
 
 class AnnouncementDeleteView(DeleteView):

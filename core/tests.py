@@ -77,3 +77,46 @@ class AnnouncementCrudTests(TestCase):
         self.assertFalse(
             Announcement.objects.filter(pk=self.announcement.pk).exists()
         )
+
+    def test_detail_displays_announcement(self):
+        response = self.client.get(
+            reverse("announcement-detail", args=[self.announcement.pk])
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Original announcement")
+        self.assertContains(response, "Workshop Tests")
+
+    def test_update_rejects_short_message(self):
+        response = self.client.post(
+            reverse("announcement-update", args=[self.announcement.pk]),
+            {
+                "category": self.category.pk,
+                "title": "Valid updated title",
+                "message": "x",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "at least 10 characters")
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.message,
+            "Original announcement message",
+        )
+
+    def test_create_rejects_whitespace_message(self):
+        response = self.client.post(
+            reverse("announcement-create"),
+            {
+                "category": self.category.pk,
+                "title": "Valid title",
+                "message": "   ",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "This field is required.")
+
+    def test_missing_detail_returns_404(self):
+        response = self.client.get(
+            reverse("announcement-detail", args=[999999])
+        )
+        self.assertEqual(response.status_code, 404)

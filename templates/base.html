@@ -14,6 +14,13 @@
         </nav>
     </header>
     <main>
+        {% if messages %}
+            <div aria-live="polite">
+                {% for message in messages %}
+                    <p>{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </body>
