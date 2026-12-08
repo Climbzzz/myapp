@@ -1,5 +1,5 @@
 from django import forms
-from .models import Announcement
+from .models import Announcement, Category
 
 
 class AnnouncementForm(forms.ModelForm):
@@ -25,3 +25,10 @@ class AnnouncementForm(forms.ModelForm):
                 "Message must contain at least 10 characters."
             )
         return message
+
+
+class AnnouncementMoveForm(forms.Form):
+    destination_category = forms.ModelChoiceField(
+        queryset=Category.objects.order_by("name"),
+        label="Destination category",
+    )

@@ -1,14 +1,26 @@
 # Create your tests here.
 from django.test import TestCase
 from django.urls import reverse
-from django.db import connection
-from django.db.models import Count, Q
+from django.db import connection, IntegrityError, transaction
+from django.db.models import Count, F, Q
 from django.db.models.functions import Length
 from django.core.management import call_command
 from django.test.utils import CaptureQueriesContext
 from io import StringIO
 
-from .models import Announcement, Category
+from .models import (
+    AllocationPool,
+    AllocationTransfer,
+    Announcement,
+    AnnouncementMove,
+    Category,
+)
+from .services import (
+    AnnouncementMoveError,
+    TransferError,
+    move_announcement,
+    transfer_allocation,
+)
 
 
 class AnnouncementCrudTests(TestCase):
@@ -277,3 +289,146 @@ class AdvancedQueryTests(TestCase):
         output = StringIO()
         call_command("seed_ws07", stdout=output)
         self.assertIn("0 new announcements", output.getvalue())
+
+
+class AllocationTransferTests(TestCase):
+    def setUp(self):
+        self.source = AllocationPool.objects.create(
+            name="Test Source",
+            available=10,
+        )
+        self.destination = AllocationPool.objects.create(
+            name="Test Destination",
+            available=2,
+        )
+
+    def assert_balances(self, source_expected, destination_expected):
+        self.source.refresh_from_db()
+        self.destination.refresh_from_db()
+        self.assertEqual(self.source.available, source_expected)
+        self.assertEqual(self.destination.available, destination_expected)
+
+    def test_success_commits_all_three_changes(self):
+        transfer = transfer_allocation(
+            self.source.pk,
+            self.destination.pk,
+            3,
+        )
+        self.assert_balances(7, 5)
+        self.assertEqual(AllocationTransfer.objects.count(), 1)
+        self.assertEqual(transfer.quantity, 3)
+
+    def test_insufficient_allocation_changes_nothing(self):
+        with self.assertRaises(TransferError):
+            transfer_allocation(self.source.pk, self.destination.pk, 11)
+        self.assert_balances(10, 2)
+        self.assertEqual(AllocationTransfer.objects.count(), 0)
+
+    def test_same_pool_is_rejected(self):
+        with self.assertRaises(TransferError):
+            transfer_allocation(self.source.pk, self.source.pk, 1)
+        self.assert_balances(10, 2)
+
+    def test_invalid_quantity_is_rejected(self):
+        for quantity in (0, -1, 1.5, True):
+            with self.subTest(quantity=quantity):
+                with self.assertRaises(TransferError):
+                    transfer_allocation(
+                        self.source.pk,
+                        self.destination.pk,
+                        quantity,
+                    )
+        self.assert_balances(10, 2)
+
+    def test_failure_after_writes_rolls_back_both_updates(self):
+        with self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                AllocationPool.objects.filter(pk=self.source.pk).update(
+                    available=F("available") - 3
+                )
+                AllocationPool.objects.filter(pk=self.destination.pk).update(
+                    available=F("available") + 3
+                )
+                raise RuntimeError(
+                    "Simulated failure before history insert"
+                )
+
+        self.assert_balances(10, 2)
+        self.assertEqual(AllocationTransfer.objects.count(), 0)
+
+    def test_database_constraint_rejects_zero_quantity(self):
+        with self.assertRaises(IntegrityError):
+            try:
+                with transaction.atomic():
+                    AllocationTransfer.objects.create(
+                        source=self.source,
+                        destination=self.destination,
+                        quantity=0,
+                    )
+            except IntegrityError:
+                raise
+        self.assertEqual(AllocationTransfer.objects.count(), 0)
+
+
+class AnnouncementMoveTransactionTests(TestCase):
+    def setUp(self):
+        self.source_category = Category.objects.create(
+            name="WS08 News"
+        )
+        self.destination_category = Category.objects.create(
+            name="WS08 Events"
+        )
+        self.announcement = Announcement.objects.create(
+            category=self.source_category,
+            title="WS08 transaction announcement",
+            message="This announcement will be moved atomically.",
+        )
+
+    def test_move_updates_announcement_and_creates_audit_record(self):
+        move = move_announcement(
+            self.announcement.pk,
+            self.destination_category.pk,
+        )
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.category,
+            self.destination_category,
+        )
+        self.assertEqual(move.source_category, self.source_category)
+        self.assertEqual(move.destination_category, self.destination_category)
+        self.assertEqual(AnnouncementMove.objects.count(), 1)
+
+    def test_invalid_move_changes_nothing(self):
+        with self.assertRaises(AnnouncementMoveError):
+            move_announcement(
+                self.announcement.pk,
+                self.source_category.pk,
+            )
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.category,
+            self.source_category,
+        )
+        self.assertEqual(AnnouncementMove.objects.count(), 0)
+
+    def test_mid_operation_failure_rolls_back_announcement_and_audit(self):
+        with self.assertRaises(RuntimeError):
+            with transaction.atomic():
+                Announcement.objects.filter(pk=self.announcement.pk).update(
+                    category=self.destination_category
+                )
+                AnnouncementMove.objects.create(
+                    announcement=self.announcement,
+                    source_category=self.source_category,
+                    destination_category=self.destination_category,
+                )
+                raise RuntimeError(
+                    "Simulated failure after category update"
+                )
+
+        self.announcement.refresh_from_db()
+        self.assertEqual(
+            self.announcement.category,
+            self.source_category,
+        )
+        self.assertEqual(AnnouncementMove.objects.count(), 0)

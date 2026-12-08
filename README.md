@@ -43,3 +43,47 @@ docker compose exec web python manage.py seed_ws07
 ```
 
 The command is repeatable and reports only newly created announcements.
+
+## Workshop 08 transactions and data integrity
+
+The allocation practice workflow uses `AllocationPool` and
+`AllocationTransfer` models. Create the known dataset and run the transfer
+service:
+
+```bash
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_ws08
+docker compose exec web python manage.py shell
+```
+
+Inside the Django shell:
+
+```python
+from core.models import AllocationPool
+from core.services import transfer_allocation
+
+source = AllocationPool.objects.get(name="WS08 Source")
+destination = AllocationPool.objects.get(name="WS08 Destination")
+transfer_allocation(source.pk, destination.pk, 3)
+
+source.refresh_from_db()
+destination.refresh_from_db()
+print(source.available, destination.available)
+```
+
+The semester-project transaction is the announcement category move:
+
+- Open an announcement detail page.
+- Choose **Move category**.
+- The category update and `AnnouncementMove` audit row are committed together.
+- Invalid moves do not change the announcement.
+
+The relevant implementation is in `core/services.py`, with transaction tests
+in `core/tests.py`. Complete evidence should be recorded in
+`WS08_Worksheet.md`.
+
+Run the workshop tests:
+
+```bash
+docker compose exec web python manage.py test core.tests.AllocationTransferTests core.tests.AnnouncementMoveTransactionTests -v 2
+```

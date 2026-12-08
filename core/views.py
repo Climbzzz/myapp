@@ -1,6 +1,7 @@
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, Q
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -10,8 +11,9 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .forms import AnnouncementForm
+from .forms import AnnouncementForm, AnnouncementMoveForm
 from .models import Announcement
+from .services import AnnouncementMoveError, move_announcement
 
 def home(request):
     announcements = Announcement.objects.select_related("category").order_by(
@@ -95,3 +97,30 @@ class AnnouncementDeleteView(DeleteView):
     model = Announcement
     template_name = "announcements/confirm_delete.html"
     success_url = reverse_lazy("announcement-list")
+
+
+def announcement_move(request, pk):
+    announcement = get_object_or_404(
+        Announcement.objects.select_related("category"),
+        pk=pk,
+    )
+    if request.method == "POST":
+        form = AnnouncementMoveForm(request.POST)
+        if form.is_valid():
+            try:
+                move_announcement(
+                    announcement.pk,
+                    form.cleaned_data["destination_category"].pk,
+                )
+            except AnnouncementMoveError as exc:
+                form.add_error("destination_category", str(exc))
+            else:
+                messages.success(request, "Announcement moved successfully.")
+                return redirect("announcement-detail", pk=announcement.pk)
+    else:
+        form = AnnouncementMoveForm()
+    return render(
+        request,
+        "announcements/move.html",
+        {"announcement": announcement, "form": form},
+    )

@@ -5,6 +5,7 @@ from .views import (
     AnnouncementDetailView,
     AnnouncementListView,
     AnnouncementUpdateView,
+    announcement_move,
 )
 
 urlpatterns = [
@@ -13,4 +14,5 @@ urlpatterns = [
     path("<int:pk>/", AnnouncementDetailView.as_view(), name="announcement-detail"),
     path("<int:pk>/edit/", AnnouncementUpdateView.as_view(), name="announcement-update"),
     path("<int:pk>/delete/", AnnouncementDeleteView.as_view(), name="announcement-delete"),
+    path("<int:pk>/move/", announcement_move, name="announcement-move"),
 ]

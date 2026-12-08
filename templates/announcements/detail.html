@@ -7,6 +7,7 @@
   <p>{{ announcement.message }}</p>
   <p>Created: {{ announcement.created_at }}</p>
   <a href="{% url 'announcement-update' announcement.pk %}">Edit</a>
+  <a href="{% url 'announcement-move' announcement.pk %}">Move category</a>
   <a href="{% url 'announcement-delete' announcement.pk %}">Delete</a>
 </article>
 {% endblock %}
