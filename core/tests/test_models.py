@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import SimpleTestCase, TestCase
 
@@ -54,3 +55,17 @@ class AllocationConstraintTests(TestCase):
                 )
 
         self.assertEqual(AllocationTransfer.objects.count(), 0)
+
+
+class DemoDataTests(TestCase):
+    def test_seed_ws11_command_is_repeatable(self):
+        call_command("seed_ws11")
+        first_count = Announcement.objects.count()
+        call_command("seed_ws11")
+
+        self.assertEqual(Announcement.objects.count(), first_count)
+        self.assertTrue(
+            Announcement.objects.filter(
+                title="WS11 Synthetic Persistence Sample",
+            ).exists()
+        )

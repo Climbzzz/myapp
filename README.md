@@ -1,4 +1,95 @@
-# DBAS 3200 Django MyApp
+# DBAS 3200 - Django MyApp
+
+MyApp is a database-backed Django application for managing announcements,
+categories, allocation transfers, and announcement category moves. It is
+designed as a controlled Docker Compose demonstration for DBAS 3200.
+
+## Technology stack
+
+- Python 3.12
+- Django 5.2
+- PostgreSQL 16
+- Docker and Docker Compose
+
+## Prerequisites
+
+- Docker Engine with Docker Compose
+- Git
+- A private local `.env` file
+
+## Configuration
+
+Copy the placeholder environment file:
+
+```bash
+cp .env.example .env
+```
+
+Replace placeholder values in `.env` locally. The real `.env` is ignored by
+Git. Required variable names are documented in `.env.example` and no secret
+values should be committed.
+
+## Start
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py check
+```
+
+Open `http://localhost:8000/`.
+
+Database services use the persistent `pgdata` Docker volume. Do not run
+`docker compose down -v`.
+
+## Test
+
+Run the complete WS10 test suite:
+
+```bash
+docker compose exec web python manage.py test core.tests -v 2
+```
+
+Run one test module:
+
+```bash
+docker compose exec web python manage.py test core.tests.test_transactions -v 2
+```
+
+## Demo data
+
+Create repeatable synthetic announcement data:
+
+```bash
+docker compose exec web python manage.py seed_ws11
+```
+
+The command reports only newly created records and does not delete existing
+data.
+
+## Key workflows
+
+- Announcements: list, detail, create, update, and delete
+- Advanced ORM: case-insensitive search, category filtering, pagination,
+  aggregation, and `select_related()`
+- Transfer service: validates pools and quantity, updates balances, and records
+  transfer history atomically
+- Announcement move service: validates the move, updates the category, and
+  creates audit history in one transaction
+- Service-backed announcement creation: normalizes input, validates duplicate
+  titles case-insensitively within a category, and requires authentication
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Deployment checklist](docs/deployment-checklist.md)
+- [Operations runbook](docs/operations-runbook.md)
+- [WS10 QA runbook](docs/qa-runbook.md)
+- [WS10 QA summary](docs/qa-summary.md)
+- [Release manifest](docs/release-manifest.md)
+- [Portfolio summary](docs/portfolio-summary.md)
+- [WS11 worksheet](docs/WS11_Worksheet.md)
 
 ## Run the application
 
