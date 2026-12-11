@@ -63,6 +63,8 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+LOGIN_URL = "/admin/login/"
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

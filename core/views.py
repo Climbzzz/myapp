@@ -1,4 +1,5 @@
 from django.contrib.messages.views import SuccessMessageMixin
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.contrib import messages
@@ -137,6 +138,7 @@ def announcement_move(request, pk):
 
 
 @require_http_methods(["GET", "POST"])
+@login_required
 def announcement_create_service(request):
     form = AnnouncementCreateForm(request.POST or None)
     if request.method == "POST" and form.is_valid():

@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
+import logging
 
 from .models import (
     AllocationPool,
@@ -9,6 +10,8 @@ from .models import (
     AnnouncementMove,
     Category,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class TransferError(ValueError):
@@ -94,6 +97,10 @@ def move_announcement(announcement_id: int, destination_category_id: int):
 
 def create_announcement(*, category_id: int, title: str, message: str):
     """Create one validated announcement or raise ValidationError."""
+    logger.info(
+        "Processing announcement creation for category_id=%s",
+        category_id,
+    )
     clean_title = title.strip() if isinstance(title, str) else ""
     clean_message = message.strip() if isinstance(message, str) else ""
 

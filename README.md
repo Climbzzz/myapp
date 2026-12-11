@@ -110,3 +110,20 @@ Run the WS09 tests:
 ```bash
 docker compose exec web python manage.py test core.tests.CreateAnnouncementServiceTests -v 2
 ```
+
+## Workshop 10 testing and reliability
+
+The test suite is organized in `core/tests/` by models, services,
+transactions, and views.
+
+```bash
+docker compose exec web python manage.py test core.tests -v 2
+docker compose exec web python manage.py test core.tests.test_transactions -v 2
+```
+
+The service-backed announcement create view requires authentication.
+Anonymous service POST requests are redirected without creating a record.
+
+The controlled outage/recovery procedure and reproducible quality checks are
+documented in `docs/qa-runbook.md`. Test results and residual risks are
+recorded in `docs/WS10_Worksheet.md` and `docs/qa-summary.md`.
