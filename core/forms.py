@@ -32,3 +32,9 @@ class AnnouncementMoveForm(forms.Form):
         queryset=Category.objects.order_by("name"),
         label="Destination category",
     )
+
+
+class AnnouncementCreateForm(forms.Form):
+    category = forms.ModelChoiceField(queryset=Category.objects.all())
+    title = forms.CharField(max_length=120)
+    message = forms.CharField(widget=forms.Textarea)

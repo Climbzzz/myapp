@@ -2,6 +2,7 @@
 from django.test import TestCase
 from django.urls import reverse
 from django.db import connection, IntegrityError, transaction
+from django.core.exceptions import ValidationError
 from django.db.models import Count, F, Q
 from django.db.models.functions import Length
 from django.core.management import call_command
@@ -18,6 +19,7 @@ from .models import (
 from .services import (
     AnnouncementMoveError,
     TransferError,
+    create_announcement,
     move_announcement,
     transfer_allocation,
 )
@@ -138,6 +140,125 @@ class AnnouncementCrudTests(TestCase):
             reverse("announcement-detail", args=[999999])
         )
         self.assertEqual(response.status_code, 404)
+
+
+class CreateAnnouncementServiceTests(TestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="WS09 Test Category")
+
+    def test_valid_request_creates_normalized_announcement(self):
+        item = create_announcement(
+            category_id=self.category.pk,
+            title="  Network Notice  ",
+            message="  Scheduled maintenance  ",
+        )
+        self.assertEqual(item.title, "Network Notice")
+        self.assertEqual(item.message, "Scheduled maintenance")
+        self.assertEqual(Announcement.objects.count(), 1)
+
+    def test_duplicate_title_is_rejected_without_extra_row(self):
+        create_announcement(
+            category_id=self.category.pk,
+            title="Network Notice",
+            message="First message",
+        )
+        before = Announcement.objects.count()
+        with self.assertRaises(ValidationError):
+            create_announcement(
+                category_id=self.category.pk,
+                title="network notice",
+                message="Second message",
+            )
+        self.assertEqual(Announcement.objects.count(), before)
+
+    def test_whitespace_only_title_does_not_write(self):
+        with self.assertRaises(ValidationError):
+            create_announcement(
+                category_id=self.category.pk,
+                title="   ",
+                message="Message",
+            )
+        self.assertFalse(Announcement.objects.exists())
+
+    def test_whitespace_only_message_does_not_write(self):
+        with self.assertRaises(ValidationError):
+            create_announcement(
+                category_id=self.category.pk,
+                title="Valid title",
+                message="   ",
+            )
+        self.assertFalse(Announcement.objects.exists())
+
+    def test_non_string_input_does_not_write(self):
+        with self.assertRaises(ValidationError):
+            create_announcement(
+                category_id=self.category.pk,
+                title=None,
+                message=None,
+            )
+        self.assertFalse(Announcement.objects.exists())
+
+    def test_unknown_category_does_not_write(self):
+        with self.assertRaises(ValidationError):
+            create_announcement(
+                category_id=999999,
+                title="Valid title",
+                message="Valid message",
+            )
+        self.assertFalse(Announcement.objects.exists())
+
+    def test_same_title_is_allowed_in_a_different_category(self):
+        other_category = Category.objects.create(name="WS09 Other Category")
+        create_announcement(
+            category_id=self.category.pk,
+            title="Shared title",
+            message="First category message",
+        )
+        item = create_announcement(
+            category_id=other_category.pk,
+            title="Shared title",
+            message="Second category message",
+        )
+        self.assertEqual(Announcement.objects.count(), 2)
+        self.assertEqual(item.category, other_category)
+
+    def test_service_view_displays_duplicate_error_and_does_not_write(self):
+        create_announcement(
+            category_id=self.category.pk,
+            title="Network Notice",
+            message="First message",
+        )
+        before = Announcement.objects.count()
+        response = self.client.post(
+            reverse("announcement-create-service"),
+            {
+                "category": self.category.pk,
+                "title": "network notice",
+                "message": "Second message",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "already exists in the category",
+        )
+        self.assertEqual(Announcement.objects.count(), before)
+
+    def test_service_view_creates_announcement_and_redirects(self):
+        response = self.client.post(
+            reverse("announcement-create-service"),
+            {
+                "category": self.category.pk,
+                "title": "  Service View Notice  ",
+                "message": "  Valid service view message  ",
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse("announcement-list"),
+        )
+        item = Announcement.objects.get(title="Service View Notice")
+        self.assertEqual(item.message, "Valid service view message")
 
 
 class AdvancedQueryTests(TestCase):

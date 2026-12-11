@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 
@@ -6,6 +7,7 @@ from .models import (
     AllocationTransfer,
     Announcement,
     AnnouncementMove,
+    Category,
 )
 
 
@@ -88,3 +90,39 @@ def move_announcement(announcement_id: int, destination_category_id: int):
         )
 
     return move
+
+
+def create_announcement(*, category_id: int, title: str, message: str):
+    """Create one validated announcement or raise ValidationError."""
+    clean_title = title.strip() if isinstance(title, str) else ""
+    clean_message = message.strip() if isinstance(message, str) else ""
+
+    if not clean_title:
+        raise ValidationError("An announcement title is required.")
+    if not clean_message:
+        raise ValidationError("An announcement message is required.")
+
+    with transaction.atomic():
+        try:
+            category = Category.objects.get(pk=category_id)
+        except (Category.DoesNotExist, ValueError, TypeError):
+            raise ValidationError("Choose an existing category.")
+
+        duplicate_exists = Announcement.objects.filter(
+            category=category,
+            title__iexact=clean_title,
+        ).exists()
+        if duplicate_exists:
+            raise ValidationError(
+                "An announcement with this title already exists in the category."
+            )
+
+        announcement = Announcement(
+            category=category,
+            title=clean_title,
+            message=clean_message,
+        )
+        announcement.full_clean()
+        announcement.save()
+
+    return announcement

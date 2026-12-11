@@ -87,3 +87,26 @@ Run the workshop tests:
 ```bash
 docker compose exec web python manage.py test core.tests.AllocationTransferTests core.tests.AnnouncementMoveTransactionTests -v 2
 ```
+
+## Workshop 09 application services and validation
+
+Announcements can also be created through the service-backed entry point:
+
+- Open `/announcements/new-service/`.
+- The form validates category, title, and message input.
+- `create_announcement()` in `core/services.py` trims values, retrieves the
+  category, rejects case-insensitive duplicate titles within that category,
+  runs `full_clean()`, and saves inside `transaction.atomic()`.
+- Invalid requests return the form with a visible non-field error and do not
+  create a row.
+
+The application-level duplicate check prevents ordinary duplicate submissions
+but is not concurrency-safe by itself. A PostgreSQL functional unique constraint
+would be needed for concurrent protection, with an existing-data audit before
+any migration.
+
+Run the WS09 tests:
+
+```bash
+docker compose exec web python manage.py test core.tests.CreateAnnouncementServiceTests -v 2
+```

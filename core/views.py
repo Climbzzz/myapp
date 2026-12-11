@@ -1,4 +1,5 @@
 from django.contrib.messages.views import SuccessMessageMixin
+from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
@@ -10,10 +11,19 @@ from django.views.generic import (
     ListView,
     UpdateView,
 )
+from django.views.decorators.http import require_http_methods
 
-from .forms import AnnouncementForm, AnnouncementMoveForm
+from .forms import (
+    AnnouncementCreateForm,
+    AnnouncementForm,
+    AnnouncementMoveForm,
+)
 from .models import Announcement
-from .services import AnnouncementMoveError, move_announcement
+from .services import (
+    AnnouncementMoveError,
+    create_announcement,
+    move_announcement,
+)
 
 def home(request):
     announcements = Announcement.objects.select_related("category").order_by(
@@ -123,4 +133,26 @@ def announcement_move(request, pk):
         request,
         "announcements/move.html",
         {"announcement": announcement, "form": form},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def announcement_create_service(request):
+    form = AnnouncementCreateForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            create_announcement(
+                category_id=form.cleaned_data["category"].pk,
+                title=form.cleaned_data["title"],
+                message=form.cleaned_data["message"],
+            )
+        except ValidationError as exc:
+            for message in exc.messages:
+                form.add_error(None, message)
+        else:
+            return redirect("announcement-list")
+    return render(
+        request,
+        "core/announcement_form.html",
+        {"form": form},
     )
