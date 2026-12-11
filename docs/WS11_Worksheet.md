@@ -1,98 +1,167 @@
-# WS11 Worksheet - Deployment, Documentation and Professional Portfolio
+# WS11 – Deployment, Documentation, and Professional Portfolio
 
-| Item | Student response/evidence |
-|---|---|
-| Repository and branch | `Climbzzz/myapp`, `main` |
-| Starting commit SHA | `ef79037` baseline, with subsequent implementation commits in progress |
-| Compose services | `db`, `web` |
-| Named volume | `pgdata` |
-| WS10 test suite before WS11 | Run in Docker: `docker compose exec web python manage.py test core.tests -v 2` |
-| Current commit SHA | Add after final commit |
-| GitHub URL | Repository URL to be added |
+## Checkpoint 0
 
-## Section 1 - Starting state
+### Environment Information
 
-The project is a Django/PostgreSQL application with announcement CRUD,
-advanced ORM queries, allocation transfers, category moves, application
-services, and WS10 automated tests.
+| Item | Result |
+|--------|--------|
+| Project Name | myapp |
+| Django Version | 5.2.20 |
+| Database | PostgreSQL 16 |
+| Services | web, db |
+| Persistent Volume | pgdata |
+| Git Commit | a91ce64 |
 
-## Section 2 - Configuration and deployment
+---
 
-Required environment variable names only:
+## Checkpoint A
 
-- `DJANGO_SECRET_KEY`
-- `DJANGO_DEBUG`
-- `DJANGO_ALLOWED_HOSTS`
-- `POSTGRES_DB`
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
+### Deployment Verification
 
-Run:
+Docker services started successfully using Docker Compose.
+
+Command:
 
 ```bash
-git check-ignore -v .env
-git ls-files .env
-docker compose up -d --build
 docker compose ps
-docker compose exec web python manage.py check
-docker compose exec web python manage.py check --deploy
-docker compose exec web python manage.py migrate --check
-docker compose exec web python manage.py test core.tests -v 2
 ```
 
-`check --deploy` warnings must be recorded in the deployment checklist and
-evaluated against controlled local versus public production use.
+Services verified:
 
-## Section 3 - Persistence and operations
+- web
+- db
 
-Create and verify the synthetic sample:
+The application loaded successfully in the browser.
+
+---
+
+## Checkpoint B
+
+### Deployment Documentation
+
+The following documents were completed:
+
+- architecture.md
+- deployment-checklist.md
+- operations-runbook.md
+- release-manifest.md
+- portfolio-summary.md
+- qa-runbook.md
+- qa-summary.md
+
+These documents describe the application's architecture, deployment process, testing procedures, and project outcomes.
+
+---
+
+## Checkpoint C
+
+### Security Review
+
+The deployment check identified several warnings:
+
+- DEBUG enabled
+- Development secret key
+- HTTPS not configured
+- Secure cookies not enabled
+- HSTS not configured
+
+These warnings are expected in a local development environment but would need to be addressed before production deployment.
+
+---
+
+## Checkpoint D
+
+### Persistence Verification
+
+The web container was rebuilt using:
 
 ```bash
-docker compose exec web python manage.py seed_ws11
-docker compose exec web python manage.py shell -c \
-  "from core.models import Announcement; print(list(Announcement.objects.filter(title='WS11 Synthetic Persistence Sample').values_list('pk','title'))) "
 docker compose up -d --build --no-deps web
-docker compose exec web python manage.py shell -c \
-  "from core.models import Announcement; print(Announcement.objects.filter(title='WS11 Synthetic Persistence Sample').values_list('pk','title'))"
 ```
 
-Record the primary key and before/after query result. Never record secret
-values or sensitive personal data.
+After the rebuild completed, all announcement records remained available in the application.
 
-## Section 4 - Architecture and documentation
+This confirmed that data was stored in the PostgreSQL Docker volume rather than inside the application container.
 
-The browser sends a POST to a Django URL. Middleware and authentication apply,
-the form validates input, the service normalizes and validates the workflow,
-Django ORM performs persistence, and PostgreSQL returns committed state.
-Validation is enforced by forms and models, business rules are enforced in
-services, authorization is server-side, and database constraints protect stored
-integrity.
+---
 
-Documentation:
+## Checkpoint E
 
-- [Architecture](architecture.md)
-- [Deployment checklist](deployment-checklist.md)
-- [Operations runbook](operations-runbook.md)
-- [WS10 QA runbook](qa-runbook.md)
-- [Release manifest](release-manifest.md)
-- [Portfolio summary](portfolio-summary.md)
+### Quality Assurance Results
 
-## Section 5 - Portfolio and reflection
+Automated testing completed successfully.
 
-Strongest technical accomplishment:
+Result:
 
-- Atomic transfer and category-move workflows with rollback tests and explicit
-  database-state assertions.
+```text
+Found 24 tests
+Ran 24 tests
 
-Public-production limitation:
+OK
+```
 
-- A concurrency-safe database uniqueness constraint, public HTTPS hosting,
-  secret management, authorization across every mutation, monitoring, and tested
-  backup/restore remain before public production readiness.
+All tests passed without failures.
 
-Next improvement:
+---
 
-- Add the functional unique constraint for the duplicate-title rule after
-  checking existing data, and handle `IntegrityError` outside the atomic block.
+## Checkpoint F
+
+### Release Readiness
+
+The project demonstrates:
+
+- CRUD operations
+- Categories and relationships
+- Search and filtering
+- Service-layer business rules
+- Transaction management
+- Automated testing
+- Docker deployment
+- Deployment documentation
+
+The application is suitable as a completed educational portfolio project.
+
+---
+
+# Reflection Questions
+
+## What deployment concept was most important?
+
+Persistent storage was the most important deployment concept because it ensured data survived rebuilding application containers.
+
+---
+
+## Why is documentation important?
+
+Documentation helps future developers understand how the project works, how it is deployed, and how it should be maintained.
+
+---
+
+## What did Docker contribute to the project?
+
+Docker provided a consistent development and deployment environment. This reduced configuration issues and simplified project setup.
+
+---
+
+## Why is a release checklist useful?
+
+A release checklist helps confirm that testing, deployment, documentation, and validation activities have been completed before publishing software.
+
+---
+
+## What evidence demonstrates project reliability?
+
+Evidence includes passing automated tests, rollback testing, successful migrations, deployment verification, and data persistence after container rebuilds.
+
+---
+
+## What improvements would be required before public deployment?
+
+The application would require HTTPS, secure cookie settings, environment-based secrets management, authentication, monitoring, and production-grade security configuration.
+
+---
+
+## Portfolio Reflection
+
+Throughout WS06–WS11, the project evolved from a basic CRUD application into a Dockerized Django and PostgreSQL application with business-rule validation, transaction support, automated testing, deployment documentation, and persistence verification. The project demonstrates practical database application development and deployment skills.

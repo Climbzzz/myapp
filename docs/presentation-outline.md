@@ -1,32 +1,43 @@
-# 5-7 Minute Final Presentation
+# Presentation Outline
 
-## 1. Problem, users, and scope - 1 minute
+## Slide 1 - Project Overview
 
-- Operational problem addressed
+- Project purpose
 - Intended users
-- Workshop and Milestone evidence
+- Technology stack
 
-## 2. Working application - 2 minutes
+## Slide 2 - Application Features
 
-- CRUD and announcement list
-- Search/filter and category count
-- Synthetic data only
+- CRUD operations
+- Categories
+- Search and filtering
 
-## 3. Business rule and transaction - 1-2 minutes
+## Slide 3 - Database and Architecture
 
-- Valid announcement create
-- Rejected duplicate or invalid input
-- Allocation transfer or category move
-- Successful commit and rollback test
+- Django ORM
+- PostgreSQL
+- Docker Compose
 
-## 4. Quality and reliability - 1 minute
+## Slide 4 - Business Rules and Transactions
 
-- Django test package
-- Database constraint and unchanged-state assertions
-- Controlled outage and recovery evidence
+- Validation examples
+- Rollback demonstration
+- Service layer overview
 
-## 5. Reflection and future work - 1 minute
+## Slide 5 - Quality Assurance
 
-- Strongest accomplishment
-- Current security and concurrency risks
-- Next deployment improvements
+- Automated tests
+- Debugging process
+- Transaction testing
+
+## Slide 6 - Deployment and Persistence
+
+- Docker deployment
+- Database persistence
+- Rebuild verification
+
+## Slide 7 - Reflection
+
+- Lessons learned
+- Future improvements
+- Final project summary

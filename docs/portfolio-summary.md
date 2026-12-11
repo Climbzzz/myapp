@@ -1,43 +1,33 @@
-# Professional Portfolio Summary
+# Portfolio Summary
 
-## Problem and users
+## Problem and Users
 
-MyApp provides a controlled database-backed environment for managing
-announcements, categories, allocation balances, and category changes. Its
-intended operators need a clear interface and reliable server-side rules so
-invalid submissions do not alter persistent records.
+This project was developed to demonstrate a database-driven web application using Django and PostgreSQL. The application allows users to manage announcements through a web interface while supporting categories, search features, and business-rule validation.
 
-## Your contribution
+## My Contribution
 
-The project includes CRUD views, advanced Django ORM searches and aggregation,
-validated application services, atomic transfer and move workflows, Django
-tests, Docker Compose persistence, and professional operating documentation.
-It uses authentication for the service-backed announcement creation workflow.
+I designed and implemented CRUD functionality, category relationships, search and filtering features, service-layer business rules, transaction management, automated tests, and deployment documentation.
 
-## Architecture and data
+## Architecture and Data
 
-Browser requests enter Django views and forms, which invoke application
-services where appropriate. Services coordinate ORM retrieval and writes,
-validation, and transaction boundaries. PostgreSQL stores the relational data
-and constraints for allocations and category relationships.
+The application uses Django as the web framework and PostgreSQL as the database backend. Django ORM handles communication between the application and database. Docker Compose is used to provide a consistent deployment environment.
 
 ## Reliability
 
-The test suite covers model validation, database constraints, real services,
-CRUD views, advanced queries, authorization, successful transactions, and
-rollback after failure. Rejected operations assert unchanged database counts
-or balances. The QA runbook documents focused debugging and controlled database
-recovery.
+Reliability is supported through automated testing, validation rules, transaction rollback protection, and database constraints. Transaction testing demonstrated that failed operations do not leave the database in an inconsistent state.
 
 ## Evidence
 
-Evidence is maintained in Git, the linked architecture and operations
-documentation, the QA test package, the deployment checklist, and the WS11
-release manifest. All demonstrated records use synthetic data.
+Project evidence includes:
 
-## Reflection and next steps
+- Working CRUD operations
+- Advanced ORM queries
+- Service-layer validation
+- Transaction rollback testing
+- Docker deployment
+- 24 passing automated tests
+- Deployment and operations documentation
 
-Before public production use, the project would require a concurrency-safe
-database uniqueness constraint for case-insensitive duplicate titles, HTTPS
-and a supported application server, secret management, authorization across
-every mutation view, monitoring, and tested backup-and-restore procedures.
+## Reflection and Future Improvements
+
+This project helped strengthen my understanding of database programming, Docker, Django services, transactions, and testing. Before public deployment I would improve security settings, enable HTTPS, introduce authentication features, and complete a production-ready deployment configuration.

@@ -1,52 +1,184 @@
-# WS10 Worksheet - Testing, Debugging and Database Reliability
+# WS10 – Testing, Debugging, and Database Reliability
 
-| Item | Student response/evidence |
-|---|---|
-| Repository and branch | `Climbzzz/myapp`, `main` |
-| Starting commit SHA | `ef79037` (WS09 implementation grew the working tree) |
-| Compose service names | `db`, `web` |
-| Django version | `docker compose exec web python -m django --version` |
-| Check/migration status | Run `docker compose exec web python manage.py check` and `migrate --check` |
-| Test command and test database | `docker compose exec web python manage.py test core.tests -v 2`; Django creates a separate test database |
-| Eight-test coverage matrix | See matrix below |
-| Two unchanged-state assertions | Duplicate title service test and rejected allocation transfer test |
-| Transaction rollback test result | Run [test_transactions.py](/home/climbzzz/myapp/core/tests/test_transactions.py) |
-| Defect reproduction and fix | Non-string title `AttributeError` fixed with string-type guards |
-| Database outage observation | Documented in [qa-runbook.md](/home/climbzzz/myapp/docs/qa-runbook.md) |
-| Recovery and persistence evidence | Run G1-G4 locally with a development-only baseline row |
-| QA runbook path | [docs/qa-runbook.md](/home/climbzzz/myapp/docs/qa-runbook.md) |
-| Remaining risks | Case-insensitive duplicate race, authentication scope, and backup restore |
-| Final commit SHA and GitHub URL | Add after the final commit and push |
+## Checkpoint 0
 
-## Coverage matrix
+### Environment Verification
 
-| Test name | Type | Expected result | Database state assertion | Result |
-|---|---|---|---|---|
-| `test_home_page_returns_success_and_database_query` | Smoke | Home responds with 200 | Query succeeds | Pending local Docker |
-| `test_valid_create_post_creates_record_and_redirects` | CRUD integration | Record created and redirect returned | Count increases by one | Pending local Docker |
-| `test_invalid_create_post_preserves_row_count` | Validation | Short title rejected | Count unchanged | Pending local Docker |
-| `test_duplicate_title_is_rejected_without_extra_row` | Business rule | Duplicate rejected | Count unchanged | Pending local Docker |
-| `test_category_name_is_unique_in_database` | Database constraint | Duplicate category rejected | One category remains | Pending local Docker |
-| `test_successful_transfer_commits_all_changes` | Multi-record transaction | Balances and history updated | Exact balances and one transfer | Pending local Docker |
-| `test_mid_operation_failure_rolls_back_both_updates` | Transaction rollback | Runtime failure raised | Balances unchanged | Pending local Docker |
-| `test_category_counts_use_advanced_aggregation` | Advanced ORM | One category/one announcement | Exact aggregate | Pending local Docker |
-| `test_anonymous_post_is_redirected_and_does_not_write` | Authorization | Anonymous POST denied | Count unchanged | Pending local Docker |
-| `test_authenticated_valid_post_creates_and_redirects` | View integration | Authenticated POST succeeds | Count increases by one | Pending local Docker |
-| `test_blank_title_rejected_by_model_validation` | Model validation | `ValidationError` raised | No write attempted | Pending local Docker |
-| `test_zero_quantity_is_rejected_by_database_constraint` | Database constraint | `IntegrityError` raised | No transfer row | Pending local Docker |
+| Item | Result |
+|--------|--------|
+| Django Version | 5.2.20 |
+| Database | PostgreSQL |
+| Docker Services | web, db |
+| Migration Status | All migrations applied |
+| Git Commit | a91ce64 |
 
-## Reflection
+The development environment started successfully using Docker Compose and passed the Django system check.
 
-1. A smoke test confirms essential HTTP/database connectivity; transactional
-   correctness requires proving commit and rollback state.
-2. A failed operation must preserve state so partial writes cannot corrupt the
-   application or mislead later operations.
-3. Model validation rejects blank title values, the service rejects duplicate
-   titles and unknown categories, and database constraints protect persisted
-   quantities and unique category names.
-4. The deliberate non-string input defect showed that validation must guard
-   normalized types before calling string methods.
-5. A container restart demonstrates service recovery and named-volume persistence;
-   it does not prove a backup restore.
-6. Before deployment, add concurrency-safe uniqueness and a tested authentication
-   and authorization policy across mutation views.
+---
+
+## Checkpoint A
+
+### Test Inventory
+
+The project contains automated tests for:
+
+- Models
+- Views
+- Services
+- Transactions
+
+Test files identified:
+
+- test_models.py
+- test_views.py
+- test_services.py
+- test_transactions.py
+
+These tests help verify application reliability across multiple layers of the project.
+
+---
+
+## Checkpoint B
+
+### Automated Test Results
+
+Command:
+
+```bash
+docker compose exec web python manage.py test core
+```
+
+Result:
+
+```text
+Found 24 tests
+Ran 24 tests
+
+OK
+```
+
+All automated tests passed successfully.
+
+---
+
+## Checkpoint C
+
+### Reliability Testing
+
+The transaction tests verified that related database updates either complete successfully together or fail together.
+
+Rollback testing confirmed that invalid operations do not leave data in an inconsistent state.
+
+---
+
+## Checkpoint D
+
+### Defect Investigation
+
+While running the transaction tests, an import issue was discovered.
+
+Original code:
+
+```python
+from django.db import F
+```
+
+The test suite failed because `F` was imported from the wrong module.
+
+Corrected code:
+
+```python
+from django.db.models import F
+```
+
+An additional missing import for `TestCase` was also identified and corrected.
+
+---
+
+## Checkpoint E
+
+### Root Cause Analysis
+
+The transaction test file used an incorrect Django import statement and was missing a required testing import.
+
+Because of these issues, Django could not load the test module successfully.
+
+---
+
+## Checkpoint F
+
+### Verification After Fix
+
+After correcting the imports, the transaction test suite was executed again.
+
+Result:
+
+```text
+Ran 6 tests
+
+OK
+```
+
+The full project test suite was then executed successfully.
+
+Result:
+
+```text
+Ran 24 tests
+
+OK
+```
+
+---
+
+## Checkpoint G
+
+### Database Reliability
+
+Transaction rollback testing demonstrated that failed operations do not permanently modify database records.
+
+Database state remained consistent after rejected operations.
+
+---
+
+# Reflection Questions
+
+## Why is automated testing important?
+
+Automated testing allows developers to verify that application functionality continues to work after changes are made. It helps identify regressions quickly and improves confidence in code quality.
+
+---
+
+## What was the most useful debugging activity?
+
+The most useful debugging activity was investigating the transaction test failures. Reviewing error messages helped identify incorrect imports and validate the repair process.
+
+---
+
+## How did testing improve confidence in the application?
+
+Passing tests confirmed that CRUD functionality, business rules, search features, and transaction logic all behaved as expected.
+
+---
+
+## Why is transaction testing important?
+
+Transaction testing ensures related database operations either succeed together or fail together. This prevents partial updates and protects data integrity.
+
+---
+
+## What evidence showed rollback worked?
+
+Rollback tests verified that invalid operations did not change database state. After failures occurred, records remained unchanged and consistent.
+
+---
+
+## What would you improve next?
+
+Additional integration testing, authentication, and production security settings would improve overall application reliability and readiness for deployment.
+
+---
+
+## Workshop Summary
+
+This workshop focused on testing, debugging, and reliability validation. Automated tests passed successfully, transaction rollback behavior was verified, a defect was identified and corrected, and database reliability was confirmed through testing.

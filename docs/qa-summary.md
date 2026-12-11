@@ -1,27 +1,46 @@
-# WS10 QA Summary
+# QA Summary
 
-## Defect reproduced and fixed
+## Testing Overview
 
-- Symptom: non-string announcement title or message input could raise
-  `AttributeError` before the service's expected `ValidationError`.
-- Root cause: `title.strip()` and `message.strip()` assumed strings.
-- Fix: normalize only string values and convert invalid types to empty strings.
-- Regression test:
-  `core.tests.test_services.CreateAnnouncementServiceTests.test_non_string_title_does_not_raise_attribute_error`.
+Quality assurance testing was performed throughout the project using automated tests, manual browser testing, service-layer validation, and transaction testing.
 
-## Reliability improvements
+## Test Coverage
 
-- Added authentication to the service-backed create view.
-- Added explicit unchanged-state assertions for duplicate, invalid, unauthorized,
-  rejected transfer, and rejected move operations.
-- Added focused model, service, transaction, and view test modules.
-- Added logging for workflow category IDs without logging secrets or personal data.
+The test suite includes:
 
-## Residual risks
+- Model tests
+- View tests
+- Service-layer tests
+- Transaction and rollback tests
 
-- The case-insensitive duplicate rule can still race between concurrent writes.
-- There is no tested backup-and-restore procedure.
-- Outage behavior is handled by Django/PostgreSQL defaults; user-facing retry
-  behavior could be more explicit.
-- The application has limited authentication UI; authorization coverage should
-  expand to all mutation views before deployment.
+## Results
+
+```text
+Found 24 tests
+Ran 24 tests
+OK
+```
+
+All automated tests passed successfully.
+
+## Issues Found
+
+One issue was identified during WS10 where the transaction test file contained incorrect imports.
+
+### Issue
+
+```python
+from django.db import F
+```
+
+### Fix
+
+```python
+from django.db.models import F
+```
+
+An additional missing import for `TestCase` was corrected.
+
+## Conclusion
+
+Testing confirmed that CRUD functionality, search features, service-layer validation, and transaction rollback logic all operated as expected.

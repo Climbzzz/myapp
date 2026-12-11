@@ -1,51 +1,55 @@
 # Architecture
 
-## Problem and users
+## Application Overview
 
-MyApp manages announcements and allocation records for local demonstration
-users. Intended users include application operators who create and manage
-announcements and categories and administrators who inspect database-backed
-workflows.
+The DBAS 3200 myapp project is a Django and PostgreSQL application used to manage announcements. Users can create, view, edit, delete, search, and filter announcements through a web interface.
 
-## Components
+## Intended Users
+
+The application is designed for users who need a simple way to manage announcement information and organize records by category.
+
+## System Components
 
 ```mermaid
 flowchart LR
-    Browser[User browser] --> Django[Django view and form]
-    Django --> Auth[Authentication]
-    Django --> Service[Application service]
-    Service --> Rules[Validation and business rules]
-    Service --> ORM[Django ORM]
-    ORM --> PostgreSQL[(PostgreSQL)]
+    A[Web Browser] --> B[Django Views]
+    B --> C[Application Services]
+    C --> D[Django ORM]
+    D --> E[(PostgreSQL Database)]
 ```
 
-## Persistence
+The browser sends requests to Django views. The views call application services where business rules are enforced. Django ORM communicates with PostgreSQL to store and retrieve data.
 
-- `Category`: category name and related announcements
-- `Announcement`: category, title, message, and creation timestamp
-- `AllocationPool`: pool name and available quantity
-- `AllocationTransfer`: source, destination, quantity, and timestamp
-- `AnnouncementMove`: announcement, source category, destination category,
-  and timestamp
+## Main Entities
 
-## CRUD request path
+### Category
+Stores the category name assigned to announcements.
 
-Browser POST -> `core/urls.py` -> `AnnouncementCreateView` or
-`announcement_create_service` -> `AnnouncementForm` or
-`AnnouncementCreateForm` -> Django ORM/service -> PostgreSQL -> redirect.
+### Announcement
+Stores the title, message, and category information for each announcement.
 
-## Validation and authorization
+### AllocationPool
+Stores available allocation values used during transaction exercises.
 
-- Form validation normalizes and rejects malformed user input.
-- Model `full_clean()` validates model values.
-- Application services enforce duplicate, availability, and workflow rules.
-- Database constraints protect positive quantities and distinct transfer pools
-  and move categories.
-- The WS09 service-backed create view requires authentication.
+### AllocationTransfer
+Stores transfer history and transaction records.
 
-## Transaction boundaries
+## Example Request Path
 
-Allocation transfers update both pool balances and create one
-`AllocationTransfer` inside `transaction.atomic()`. Announcement moves update
-the category and create `AnnouncementMove` audit history inside
-`transaction.atomic()`. Exceptions leave all related state unchanged.
+When a user creates an announcement:
+
+1. The user completes the form in the browser.
+2. Django receives the request.
+3. Validation rules are executed.
+4. The service layer processes business logic.
+5. Django ORM creates the database record.
+6. PostgreSQL stores the data.
+7. The updated announcement list is displayed.
+
+## Business Rules and Transactions
+
+Business rules are enforced in the application service layer. Transactional operations use `transaction.atomic()` to ensure all related updates succeed together or fail together.
+
+## Data Persistence
+
+All application data is stored in PostgreSQL. Docker volumes are used so the data remains available even if the web container is rebuilt.
