@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>StayEasy Reservations</title>
+</head>
+<body>
+
+    <h1>StayEasy Hotel Reservations</h1>
+    <form method="get">
+    <input
+        type="text"
+        name="search"
+        placeholder="Search guest or room"
+        value="{{ search }}"
+    >
+
+    <select name="status">
+        <option value="">All statuses</option>
+        <option value="Booked" {% if status == "Booked" %}selected{% endif %}>
+            Booked
+        </option>
+        <option value="Cancelled" {% if status == "Cancelled" %}selected{% endif %}>
+            Cancelled
+        </option>
+    </select>
+
+    <button type="submit">Search</button>
+    <a href="{% url 'hotel_booking:reservation_list' %}">Clear</a>
+</form>
+    <p>
+    <a href="{% url 'hotel_booking:reservation_create' %}">
+        + Create New Reservation
+    </a>
+</p>
+
+    <table border="1" cellpadding="10">
+        <tr>
+            <th>Guest</th>
+            <th>Room</th>
+            <th>Check-in</th>
+            <th>Check-out</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+
+        {% for reservation in reservations %}
+        <tr>
+            <td>{{ reservation.guest.first_name }} {{ reservation.guest.last_name }}</td>
+            <td>{{ reservation.room.room_number }}</td>
+            <td>{{ reservation.check_in }}</td>
+            <td>{{ reservation.check_out }}</td>
+            <td>{{ reservation.status }}</td>
+            <td>
+    <a href="{% url 'hotel_booking:reservation_edit' reservation.pk %}">
+        Edit
+    </a>
+
+    {% if reservation.status == "Booked" %}
+        <form
+            method="post"
+            action="{% url 'hotel_booking:reservation_cancel' reservation.pk %}"
+            style="display:inline;"
+        >
+            {% csrf_token %}
+            <button type="submit">Cancel</button>
+        </form>
+    {% endif %}
+</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="5">No reservations found.</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+</body>
+</html>

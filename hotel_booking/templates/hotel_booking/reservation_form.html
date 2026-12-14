@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Reservation</title>
+</head>
+<body>
+    <h1>
+    {% if editing %}
+        Edit Hotel Reservation
+    {% else %}
+        Create Hotel Reservation
+    {% endif %}
+</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit">
+    {% if editing %}
+        Save Changes
+    {% else %}
+        Create Reservation
+    {% endif %}
+</button>
+
+    <p>
+        <a href="{% url 'hotel_booking:reservation_list' %}">
+            Back to Reservations
+        </a>
+    </p>
+
+</body>
+</html>
