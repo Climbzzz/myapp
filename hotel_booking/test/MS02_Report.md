@@ -610,7 +610,7 @@ Shows all eight automated tests passing.
 
 Shows the simulated transaction failure and confirmation that database records remained unchanged.
 
-![alt text](image.png)
+![alt text](<Screenshot 2026-12-14 095201.png>)
 
 ---
 
